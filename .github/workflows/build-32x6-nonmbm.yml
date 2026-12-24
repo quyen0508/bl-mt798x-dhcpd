@@ -1,0 +1,36 @@
+name: Build 32X6 SP2 nonmbm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install $(cat depends/ubuntu-22.04)
+
+      - name: Build viettel_32x6 SP2 nonmbm
+        run: |
+          set -euo pipefail
+          make BOARD=viettel_32x6 VERSION=SP2 VARIANT=nonmbm BUILD_LOG=y
+          (cd output && for f in *; do [ "$f" = sha256sums ] || sha256sum "$f"; done > sha256sums)
+          ls -la output/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: viettel-32x6-SP2-nonmbm
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
